@@ -1,0 +1,22 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "description": "Krikbuzz Live - Real-time cricket match centre with AI commentary, grounded Q&A, predictions, moderated fan chat, and WebSocket replay.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "build": "npm --prefix client run build",
+    "build:win": "npm.cmd --prefix client run build",
+    "test": "node --test tests/*.test.js",
+    "test:load": "node tests/load-50-clients.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ws": "^8.18.2",
+    "redis": "^4.7.1"
+  }
+}
