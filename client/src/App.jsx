@@ -8,6 +8,7 @@ import {
   saveOfflineSnapshot,
   loadOfflineSnapshot,
 } from './api.js';
+import { mergeScoreboardSnapshot } from './scoreboardMerge.js';
 import ScoreboardHeader from './components/ScoreboardHeader.jsx';
 import BallFeed from './components/BallFeed.jsx';
 import ScorecardTab from './components/ScorecardTab.jsx';
@@ -328,17 +329,9 @@ export default function App() {
             }
           }
 
-          // Update compact scoreboard immediately, then sync full tables
+          // Update compact scoreboard immediately without clobbering full innings tables
           if (msg.scoreboard) {
-            setScoreboard((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    ...msg.scoreboard,
-                    lastSeq: msg.seq,
-                  }
-                : msg.scoreboard
-            );
+            setScoreboard((prev) => mergeScoreboardSnapshot(prev, msg.scoreboard, msg.seq));
           }
 
           if (!msg.replayed) {
@@ -388,7 +381,9 @@ export default function App() {
 
         if (msg.type === 'match_reset') {
           setSummaries([]);
-          if (msg.scoreboard) setScoreboard(msg.scoreboard);
+          if (msg.scoreboard) {
+            setScoreboard((prev) => mergeScoreboardSnapshot(prev, msg.scoreboard, msg.scoreboard.lastSeq));
+          }
           refreshAuxiliaryData(activeMatchId, token);
         }
       };

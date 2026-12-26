@@ -18,8 +18,29 @@ export default function ScorecardTab({ scoreboard }) {
     );
   }
 
-  const inn = scoreboard.innings?.[selectedInnings] || scoreboard.innings?.[1];
-  const maxOverRuns = Math.max(12, ...(inn?.overSummaries || []).map((o) => o.runs));
+  const inningsMap =
+    scoreboard.innings && typeof scoreboard.innings === 'object' && !Array.isArray(scoreboard.innings)
+      ? scoreboard.innings
+      : null;
+
+  const inn1 = inningsMap?.[1] || null;
+  const inn2 = inningsMap?.[2] || null;
+  const inn = inningsMap?.[selectedInnings] || inn1 || inn2;
+
+  if (!inn) {
+    return (
+      <div className="card">
+        <div className="empty-state">Detailed scorecard is syncing...</div>
+      </div>
+    );
+  }
+
+  const battingStats = Array.isArray(inn.battingStats) ? inn.battingStats : [];
+  const bowlingStats = Array.isArray(inn.bowlingStats) ? inn.bowlingStats : [];
+  const overSummaries = Array.isArray(inn.overSummaries) ? inn.overSummaries : [];
+  const fallOfWickets = Array.isArray(inn.fallOfWickets) ? inn.fallOfWickets : [];
+  const extras = inn.extras || { total: 0, wide: 0, noball: 0, bye: 0, legbye: 0 };
+  const maxOverRuns = Math.max(12, ...overSummaries.map((o) => o.runs || 0));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -31,7 +52,7 @@ export default function ScorecardTab({ scoreboard }) {
           className={`tab-btn ${selectedInnings === 1 ? 'active' : ''}`}
           onClick={() => setSelectedInnings(1)}
         >
-          1st: {scoreboard.innings?.[1]?.battingTeam} {scoreboard.innings?.[1]?.runs}/{scoreboard.innings?.[1]?.wickets}
+          1st: {inn1?.battingTeam || 'TBD'} {inn1?.runs ?? 0}/{inn1?.wickets ?? 0}
         </button>
         <button
           type="button"
@@ -40,7 +61,7 @@ export default function ScorecardTab({ scoreboard }) {
           className={`tab-btn ${selectedInnings === 2 ? 'active' : ''}`}
           onClick={() => setSelectedInnings(2)}
         >
-          2nd: {scoreboard.innings?.[2]?.battingTeam} {scoreboard.innings?.[2]?.runs}/{scoreboard.innings?.[2]?.wickets}
+          2nd: {inn2?.battingTeam || 'TBD'} {inn2?.runs ?? 0}/{inn2?.wickets ?? 0}
         </button>
       </div>
 
@@ -49,13 +70,13 @@ export default function ScorecardTab({ scoreboard }) {
         <div className="card-header">
           <h3 className="card-title">
             <ClipboardList size={15} className="text-emerald" aria-hidden="true" />
-            Batting — {inn.battingTeam}
+            Batting — {inn.battingTeam || 'TBD'}
           </h3>
           <span className="badge tabular">
-            {inn.runs}/{inn.wickets} ({inn.overs} ov, RR {inn.runRate.toFixed(2)})
+            {inn.runs ?? 0}/{inn.wickets ?? 0} ({inn.overs || '0.0'} ov, RR {Number(inn.runRate || 0).toFixed(2)})
           </span>
         </div>
-        {inn.battingStats.length === 0 ? (
+        {battingStats.length === 0 ? (
           <div className="empty-state">Innings has not started yet.</div>
         ) : (
           <div className="table-wrap">
@@ -71,7 +92,7 @@ export default function ScorecardTab({ scoreboard }) {
                 </tr>
               </thead>
               <tbody>
-                {inn.battingStats.map((b) => (
+                {battingStats.map((b) => (
                   <tr key={b.name}>
                     <td>
                       <span className="batter-name">
@@ -86,7 +107,7 @@ export default function ScorecardTab({ scoreboard }) {
                     <td className="num text-muted">{b.balls}</td>
                     <td className="num text-muted">{b.fours}</td>
                     <td className="num text-muted">{b.sixes}</td>
-                    <td className="num text-muted">{b.strikeRate.toFixed(1)}</td>
+                    <td className="num text-muted">{Number(b.strikeRate || 0).toFixed(1)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -96,10 +117,10 @@ export default function ScorecardTab({ scoreboard }) {
         <div className="card-body" style={{ borderTop: '1px solid var(--border)', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
           <div className="flex-between">
             <span>
-              <strong>Extras:</strong> {inn.extras.total} (wd {inn.extras.wide}, nb {inn.extras.noball}, b {inn.extras.bye}, lb {inn.extras.legbye})
+              <strong>Extras:</strong> {extras.total ?? 0} (wd {extras.wide ?? 0}, nb {extras.noball ?? 0}, b {extras.bye ?? 0}, lb {extras.legbye ?? 0})
             </span>
             <span className="tabular">
-              <strong>Dots:</strong> {inn.dotBalls}
+              <strong>Dots:</strong> {inn.dotBalls ?? 0}
             </span>
           </div>
         </div>
@@ -108,9 +129,9 @@ export default function ScorecardTab({ scoreboard }) {
       {/* Bowling Table */}
       <div className="card">
         <div className="card-header">
-          <h3 className="card-title">Bowling — {inn.bowlingTeam}</h3>
+          <h3 className="card-title">Bowling — {inn.bowlingTeam || 'TBD'}</h3>
         </div>
-        {inn.bowlingStats.length === 0 ? (
+        {bowlingStats.length === 0 ? (
           <div className="empty-state">No overs bowled yet.</div>
         ) : (
           <div className="table-wrap">
@@ -126,14 +147,14 @@ export default function ScorecardTab({ scoreboard }) {
                 </tr>
               </thead>
               <tbody>
-                {inn.bowlingStats.map((bw) => (
+                {bowlingStats.map((bw) => (
                   <tr key={bw.name}>
                     <td className="batter-name">{bw.name}</td>
                     <td className="num text-muted">{bw.overs}</td>
                     <td className="num text-muted">{bw.maidens}</td>
                     <td className="num text-muted">{bw.runs}</td>
                     <td className="num"><strong>{bw.wickets}</strong></td>
-                    <td className="num text-muted">{bw.economy.toFixed(2)}</td>
+                    <td className="num text-muted">{Number(bw.economy || 0).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -143,7 +164,7 @@ export default function ScorecardTab({ scoreboard }) {
       </div>
 
       {/* Over-by-Over Runs Chart */}
-      {inn.overSummaries.length > 0 && (
+      {overSummaries.length > 0 && (
         <div className="card">
           <div className="card-header">
             <h3 className="card-title">
@@ -158,7 +179,7 @@ export default function ScorecardTab({ scoreboard }) {
           </div>
           <div className="card-body">
             <div className="over-chart" aria-label="Over by over runs bar chart">
-              {inn.overSummaries.map((ov) => {
+              {overSummaries.map((ov) => {
                 const pct = Math.max(8, Math.round((ov.runs / maxOverRuns) * 80));
                 const colorCls = ov.runs <= 5 ? 'b-low' : ov.runs <= 10 ? 'b-mid' : 'b-high';
                 return (
@@ -175,13 +196,13 @@ export default function ScorecardTab({ scoreboard }) {
       )}
 
       {/* Fall of Wickets */}
-      {inn.fallOfWickets.length > 0 && (
+      {fallOfWickets.length > 0 && (
         <div className="card">
           <div className="card-header">
             <h3 className="card-title">Fall of Wickets</h3>
           </div>
           <div className="card-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {inn.fallOfWickets.map((fow) => (
+            {fallOfWickets.map((fow) => (
               <span key={fow.wicketNumber} className="badge badge-red tabular">
                 {fow.runs}/{fow.wicketNumber} ({fow.batsman}, {fow.over})
               </span>
